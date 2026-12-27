@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 import yt_dlp
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 ROOT = Path(__file__).resolve().parent
 APP = ROOT / "app"
 DATA = Path(os.environ.get("BILDFANG_DATA", ROOT))

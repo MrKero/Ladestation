@@ -59,7 +59,9 @@ Läuft das Video, steuern Gesten die Zeit. Steht es, steuern sie einzelne Bilder
 ## Dateien und Ordner
 
 - **Nur Ton:** Beim Laden kannst du statt eines Videos MP3 oder M4A wählen. MP3 läuft überall und enthält Titel und Titelbild. M4A ist meist der Originalton ohne Umwandlung.
-- **Ordner:** „Neuer Ordner“ legt ihn dort an, wo du gerade bist, beliebig tief verschachtelt. Über die drei Punkte kannst du Ordner und Dateien umbenennen, verschieben, exportieren und löschen. „Auswählen“ macht das für mehrere auf einmal.
+- **Werkzeuge:** Rechts über der Liste stehen Lupe (suchen), Pfeile (sortieren), Plus (neuer Ordner, Import) und Haken (mehrere auswählen).
+- **Ordner:** Über das Plus legst du einen neuen Ordner dort an, wo du gerade bist, beliebig tief verschachtelt. Über die drei Punkte kannst du Ordner und Dateien umbenennen, verschieben, exportieren und löschen. Mit dem Haken geht das für mehrere auf einmal.
+- **Tab „Computer“:** zeigt alles, was die Ladestation auf den Computer geladen hat und dort noch im Ordner `Videos` liegt. Du kannst es direkt ansehen, aufs iPhone laden oder dort löschen.
 - **Import:** Videos, MP3 und andere Tondateien, ganze Ordner oder eine ZIP. Alles landet im geöffneten Ordner, Unterordner bleiben erhalten.
 - **Export:** einzelne Dateien oder eine ZIP mit allen Ordnern, höchstens 4 GB pro ZIP. Die ZIP merkt sich auch Marken und Favoriten. „Alles exportieren“ in den Einstellungen ist deine Sicherung.
 

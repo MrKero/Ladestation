@@ -93,10 +93,56 @@ function settings(focusCode) {
 
 /* ---------- Link suchen ---------- */
 const linkMsg = (t, bad) => { const m = $('#linkMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); };
+// Leeres Feld: „Einfügen“. Steht etwas drin: „Suchen“ und ein Kreuz zum Leeren
+function setLink(v) { $('#link').value = v; linkState(); }
+function linkState() { const t = !!$('#link').value.trim(); $('#paste').hidden = t; $('#go').hidden = $('#clear').hidden = !t; }
+// Kopierter Text enthält oft mehr als den Link, z. B. „Schau mal: https://…“
+const linkIn = (t) => (t || '').match(/https?:\/\/[^\s<>"']+/i)?.[0].replace(/[.,;:!)\]]+$/, '') || (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test((t || '').trim()) ? t.trim() : '');
+function pasted(text) {
+  const l = linkIn(text);
+  if (!l) return linkMsg(text?.trim() ? 'In der Zwischenablage ist kein Link.' : 'Die Zwischenablage ist leer. Kopiere zuerst einen Link.', true);
+  setLink(l); $('#link').blur(); $('#linkForm').requestSubmit();
+}
+async function readClipboard() {
+  // Safari legt kopierte Links teils nur als Adresse ab, nicht als Text. readText() liefert dann nichts.
+  if (navigator.clipboard.read) {
+    let found = '';
+    for (const it of await navigator.clipboard.read()) for (const t of ['text/uri-list', 'text/plain', 'text/html']) {
+      if (!it.types.includes(t)) continue;
+      const v = await (await it.getType(t)).text().catch(() => '');
+      if (linkIn(v)) return v;
+      found ||= v;
+    }
+    return found;
+  }
+  return navigator.clipboard.readText();
+}
 $('#paste').onclick = async () => {
-  try { $('#link').value = (await navigator.clipboard.readText()).trim(); if ($('#link').value) $('#linkForm').requestSubmit(); }
-  catch { $('#link').focus(); linkMsg('Tippe lange ins Feld und wähle „Einsetzen“.'); }
+  linkMsg();
+  if (navigator.clipboard?.read || navigator.clipboard?.readText) {
+    try { return pasted(await readClipboard()); }
+    catch { return manual(); }
+  }
+  // Ohne https gibt es keinen direkten Zugriff. Der ältere Befehl zeigt auf dem iPhone den Knopf „Einsetzen“.
+  const f = $('#link');
+  f.focus(); f.select(); 
+  let ok = false;
+  try { ok = document.execCommand('paste'); } catch { /* nicht erlaubt */ }
+  setTimeout(() => { if (!ok && !f.value) manual(); }, 50);
 };
+function manual() {
+  $('#link').focus();
+  linkMsg(isSecureContext ? 'Tippe auf „Einsetzen“, wenn das iPhone danach fragt. Sonst lange ins Feld tippen.' : 'Tippe lange ins Feld und wähle „Einsetzen“. Mit https-Adresse (LIESMICH, Schritt 3) geht es mit einem Tipp.');
+}
+// Auch beim Einsetzen von Hand: Link herauslösen und gleich suchen
+$('#link').addEventListener('paste', (e) => {
+  const d = e.clipboardData, l = linkIn(d?.getData('text/uri-list')) || linkIn(d?.getData('text/plain'));
+  if (!l) return;
+  e.preventDefault(); pasted(l);
+});
+$('#link').addEventListener('input', () => { linkMsg(); linkState(); });
+$('#link').addEventListener('focus', (e) => e.target.select());
+$('#clear').onclick = () => { setLink(''); linkMsg(); $('#link').focus(); };
 $('#linkForm').onsubmit = async (e) => {
   e.preventDefault();
   const url = $('#link').value.trim();
@@ -105,12 +151,12 @@ $('#linkForm').onsubmit = async (e) => {
   await search(url);
 };
 async function search(url) {
-  $('#go').disabled = true; $('#go').textContent = 'Suche läuft …'; linkMsg();
+  $('#go').disabled = true; $('#go').textContent = 'Sucht …'; linkMsg(); linkState();
   try {
     const r = await api('/api/analyze', 'POST', { url });
     if (r.type === 'list') pickList(r); else pickQuality(r);
   } catch (e) { linkMsg(e.message, true); if (e.auth) settings(true); }
-  $('#go').disabled = false; $('#go').textContent = 'Video suchen';
+  $('#go').disabled = false; $('#go').textContent = 'Suchen';
 }
 const thumb = (src, dur, seen, kind) => {
   const img = src && h('img', { src, alt: '', loading: 'lazy' });
@@ -124,7 +170,7 @@ function pickList(r) {
   const all = h('button', { class: 'primary', onclick: async (e) => {
     e.target.disabled = true;
     for (const x of r.entries) if (!(await send(job(x), true))) break;
-    sheet.close(); $('#link').value = ''; toast('Downloads gestartet');
+    sheet.close(); setLink(''); toast('Downloads gestartet');
   } });
   const paint = () => { kinds.forEach(([k, b]) => b.setAttribute('aria-pressed', cfg.as === k)); all.textContent = `Alle ${n} als ${cfg.as === 'video' ? 'Video' : cfg.as.toUpperCase()} laden`; };
   const dest = folderSelect();
@@ -170,7 +216,7 @@ function pickQuality(r) {
       if (r.has_video) saveCfg({ as: audio || 'video' });
       if (!audio && r.qualities.length) saveCfg({ res: sel.res });
       const ok = await send({ url: r.url, title: name.value.trim() || r.title, kind: audio ? 'audio' : 'video', audio, folder: dest.value || null, res: sel?.res, live: !!r.live, limit: limit ? +limit.value : null, subs: (!r.live && subs?.value) || null, expect: audio ? r.audio_size : sel.size });
-      if (ok) { sheet.close(); $('#link').value = ''; } else e.target.disabled = false;
+      if (ok) { sheet.close(); setLink(''); } else e.target.disabled = false;
     } }, r.live ? 'Aufnahme starten' : 'Herunterladen'));
 }
 const mine = new Set(); // Aufträge, die von hier gestartet wurden
@@ -335,13 +381,18 @@ const join = (...p) => p.filter(Boolean).join('/');
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const thumbUrl = (it) => { if (!it.thumb) return null; if (!thumbs.has(it.id)) thumbs.set(it.id, URL.createObjectURL(it.thumb)); return thumbs.get(it.id); };
 const setTab = (t) => { tab = t; sel = null; $('#tabLocal').setAttribute('aria-pressed', t === 'local'); $('#tabRemote').setAttribute('aria-pressed', t !== 'local'); render(); };
-const goTo = (p) => { cwd = p; sel = null; view = 'folders'; $('#search').value = ''; render(); };
+const goTo = (p) => { cwd = p; sel = null; view = 'folders'; closeSearch(); render(); };
 $('#tabLocal').onclick = () => setTab('local');
 $('#tabRemote').onclick = async () => { setTab('remote'); if (conn.state === 'ok') { remote = await api('/api/library').catch(() => remote); render(); } };
 $('#search').oninput = () => render();
+function closeSearch() { $('#search').value = ''; $('#findRow').hidden = true; $('#find').setAttribute('aria-expanded', 'false'); }
+$('#find').onclick = () => {
+  if (!$('#findRow').hidden) { closeSearch(); return render(); }
+  $('#findRow').hidden = false; $('#find').setAttribute('aria-expanded', 'true'); $('#search').focus();
+};
+$('#findClose').onclick = () => { closeSearch(); render(); };
 $('#sort').value = cfg.sort;
 $('#sort').onchange = (e) => { saveCfg({ sort: e.target.value }); render(); };
-$('#newFolder').onclick = () => newFolder(cwd);
 $('#pickMode').onclick = () => { sel = sel ? null : new Set(); render(); };
 const isPlain = () => view === 'folders' && !$('#search').value.trim();
 let renderNo = 0, shownKeys = [];
@@ -354,10 +405,13 @@ async function render() {
   if (cwd && !folders.includes(cwd)) { cwd = ''; sel = null; }
   const isL = tab === 'local', src = isL ? local : conn.state === 'ok' ? remote : [], here = new Set(local.map((i) => i.id));
   const q = $('#search').value.trim().toLowerCase();
-  $('#acts').hidden = !isL;
-  $('#pickMode').hidden = !local.length && !folders.length;
-  $('#pickMode').textContent = sel ? 'Fertig' : 'Auswählen';
-  $('#chips').replaceChildren(...(isL ? [['folders', 'Ordner'], ['all', 'Alle Dateien'], ['fav', 'Favoriten']] : []).map(([k, t]) => h('button', { 'aria-pressed': String(view === k), onclick: () => { if (k === 'folders' && view === k) return goTo(''); view = k; sel = null; render(); } }, t)));
+  $('#add').hidden = !isL;
+  $('#pickMode').hidden = !isL || (!local.length && !folders.length);
+  $('#pickMode').setAttribute('aria-pressed', String(!!sel));
+  $('#pickMode').setAttribute('aria-label', sel ? 'Auswahl beenden' : 'Auswählen');
+  $('#chips').hidden = !isL; $('#where').hidden = isL;
+  $('#where').textContent = conn.state === 'ok' ? `Geladen auf ${conn.name}` : 'Computer';
+  $('#chips').replaceChildren(...(isL ? [['folders', 'Ordner'], ['all', 'Alle'], ['fav', icon('star'), 'Favoriten']] : []).map(([k, t, aria]) => h('button', { 'aria-pressed': String(view === k), 'aria-label': aria, onclick: () => { if (k === 'folders' && view === k) return goTo(''); view = k; sel = null; render(); } }, t)));
   // Pfadleiste: jeder Teil führt zu diesem Ordner
   const crumbs = isL && view === 'folders' && cwd ? cwd.split('/').map((n, k, a) => [n, a.slice(0, k + 1).join('/')]) : [];
   $('#path').hidden = !crumbs.length;
@@ -396,11 +450,15 @@ async function render() {
   }
   const em = $('#empty'), none = !list.length && !dirs.length;
   em.hidden = !none;
-  if (none) em.replaceChildren(...(q ? [h('b', {}, 'Nichts gefunden'), 'Ändere die Suche.'] : isL ? (view === 'fav' ? [h('b', {}, 'Noch keine Favoriten'), 'Du findest sie über die drei Punkte an einer Datei.'] : cwd ? [h('b', {}, 'Dieser Ordner ist leer'), 'Importiere etwas oder verschiebe Dateien hierher.'] : [h('b', {}, 'Noch keine Videos'), 'Füge oben einen Link ein oder importiere Dateien.']) : conn.state === 'ok' ? [h('b', {}, 'Auf dem Computer liegt nichts'), 'Geladene Videos erscheinen hier.'] : [h('b', {}, 'Kein Computer verbunden'), 'Starte dort die Ladestation und tippe oben auf die Anzeige.']));
+  if (none) em.replaceChildren(...(q ? [h('b', {}, 'Nichts gefunden'), 'Ändere die Suche.'] : isL ? (view === 'fav' ? [h('b', {}, 'Noch keine Favoriten'), 'Du findest sie über die drei Punkte an einer Datei.'] : cwd ? [h('b', {}, 'Dieser Ordner ist leer'), 'Importiere etwas oder verschiebe Dateien hierher.'] : [h('b', {}, 'Noch keine Videos'), 'Füge oben einen Link ein oder importiere Dateien.']) : conn.state === 'ok' ? [h('b', {}, 'Auf dem Computer liegt nichts'), 'Hier erscheint alles, was die Ladestation auf den Computer geladen hat.'] : [h('b', {}, 'Kein Computer verbunden'), 'Starte dort die Ladestation und tippe oben auf die Anzeige.']));
+  const sum = (l) => `${count(l.length, 'Datei', 'Dateien')}, ${bytes(l.reduce((n, i) => n + (i.size || 0), 0))}`;
+  if (!isL) { $('#space').textContent = src.length ? `${sum(src)} auf dem Computer, noch ${bytes(conn.free)} frei` : ''; return; }
   const e = await navigator.storage?.estimate?.().catch(() => null);
-  $('#space').textContent = local.length ? `${count(local.length, 'Datei', 'Dateien')}, ${bytes(local.reduce((s, i) => s + (i.size || 0), 0))}${e?.quota ? `, noch ${bytes(e.quota - e.usage)} für die App frei` : ''}` : '';
+  if (me !== renderNo) return;
+  $('#space').textContent = local.length ? `${sum(local)}${e?.quota ? `, noch ${bytes(e.quota - e.usage)} für die App frei` : ''}` : '';
 }
 /* ---------- Auswahl ---------- */
+$('#selDone').onclick = () => { sel = null; render(); };
 $('#selAll').onclick = () => { sel = sel.size === shownKeys.length ? new Set() : new Set(shownKeys); render(); };
 async function picked() {
   const of = (c) => [...sel].filter((k) => k[0] === c).map((k) => k.slice(2)), all = of('f'), marked = of('i');
@@ -644,9 +702,10 @@ async function importAll(files) {
   if (fail) openSheet('Nicht alles wurde importiert', h('p', {}, msg + '.'), h('p', {}, fail)); else { if (sheet.open && bar.isConnected) sheet.close(); toast(msg); }
 }
 for (const id of ['#importFile', '#importDir']) $(id).onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importAll(f); };
-$('#import').onclick = () => openSheet('Importieren', h('p', {}, cwd && view === 'folders' ? `Ziel: ${cwd.split('/').join(' › ')}` : 'Ziel: Hauptordner'), h('div', { class: 'acts' },
-  act(['Dateien oder ZIP', h('small', {}, 'Videos, MP3 und andere Tondateien. Ordner in einer ZIP bleiben erhalten.')], () => { sheet.close(); $('#importFile').click(); }),
-  'webkitdirectory' in HTMLInputElement.prototype && act(['Ganzen Ordner', h('small', {}, 'Mit allen Unterordnern')], () => { sheet.close(); $('#importDir').click(); })));
+$('#add').onclick = () => openSheet('Hinzufügen', h('p', {}, cwd && view === 'folders' ? `Ziel: ${cwd.split('/').join(' › ')}` : 'Ziel: Hauptordner'), h('div', { class: 'acts' },
+  act(['Neuer Ordner', h('small', {}, 'Hier in diesem Ordner anlegen')], () => newFolder(view === 'folders' ? cwd : '')),
+  act(['Dateien oder ZIP importieren', h('small', {}, 'Videos, MP3 und andere Tondateien. Ordner in einer ZIP bleiben erhalten.')], () => { sheet.close(); $('#importFile').click(); }),
+  'webkitdirectory' in HTMLInputElement.prototype && act(['Ganzen Ordner importieren', h('small', {}, 'Mit allen Unterordnern')], () => { sheet.close(); $('#importDir').click(); })));
 
 /* ---------- Start ---------- */
 $('#openSettings').onclick = () => settings();
@@ -665,6 +724,9 @@ if ('serviceWorker' in navigator) {
 (async () => {
   render();
   const shared = new URLSearchParams(location.search), u = shared.get('url') || shared.get('text');
-  if (await connect()) { pump(); if (u) { $('#link').value = u; history.replaceState(null, '', './'); search(u); } }
+  if (await connect()) { pump(); if (u) { setLink(u); history.replaceState(null, '', './'); search(u); } }
   else if (conn.auth && !cfg.code) settings(true);
 })();
+// iOS lässt die Seite nach dem Schließen der Tastatur manchmal verschoben stehen
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('input,select')) window.scrollTo(0, window.scrollY); }, 60));
+linkState();
