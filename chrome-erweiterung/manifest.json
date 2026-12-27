@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Ladestation",
+  "version": "1.0.0",
+  "description": "Findet Videos auf der offenen Seite und schickt sie an deine Ladestation.",
+  "minimum_chrome_version": "116",
+  "permissions": ["webRequest", "storage", "tabs", "contextMenus"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "hintergrund.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Ladestation", "default_icon": { "16": "icon-32.png", "32": "icon-32.png" } },
+  "icons": { "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" }
+}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Ladestation</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><img src="icon-48.png" alt="" width="28" height="28"><h1>Ladestation</h1><button id="gear" aria-label="Einstellungen" aria-expanded="false"><i></i><span id="state">…</span></button></header>
+<form id="setup" hidden>
+  <label>Zugangscode<input id="code" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off"></label>
+  <label>Adresse des Helfers<input id="server" placeholder="http://localhost:8787" autocomplete="off" spellcheck="false"></label>
+  <p>Beides steht im Fenster des Helfers. Läuft er auf diesem PC, passt localhost.</p>
+  <button class="go">Verbinden</button>
+  <div id="blockedBox" hidden><b>Ausgeblendete Domains</b><ul id="blocked"></ul></div>
+</form>
+<p id="msg" role="status" hidden></p>
+<section id="opts"><label>Laden als<select id="as"><option value="video">Video</option><option value="mp3">MP3</option><option value="m4a">M4A</option></select></label>
+<label id="resBox">Qualität<select id="res"><option value="2160">bis 4K</option><option value="1440">bis 2K</option><option value="1080">bis 1080p</option><option value="720">bis 720p</option><option value="480">bis 480p</option></select></label></section>
+<main>
+  <button id="page" class="card main"><b>Video dieser Seite laden</b><small id="pageUrl"></small></button>
+  <h2 id="hits" hidden>Auf der Seite gefunden</h2>
+  <ul id="list"></ul>
+  <p id="none">Fehlt ein Video, starte es kurz und öffne dieses Fenster noch einmal.</p>
+  <h2 id="jobsHead" hidden>Downloads</h2>
+  <ul id="jobs"></ul>
+</main>
+<script type="module" src="popup.js"></script>
+</body></html>
