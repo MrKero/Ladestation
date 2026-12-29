@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ladestation">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#b6e0d5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b2a23" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#cde5dd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c2822" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -112,16 +112,24 @@
     <div id="line" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0">
       <div class="track"><div class="fill"></div><div id="loop" hidden></div><div id="marks"></div></div><div class="knob"></div>
     </div>
+    <div class="info">
+      <time id="tNow"></time>
+      <button id="tglFrames" class="tgl" aria-expanded="false" aria-controls="frames">Einzelbilder<svg><use href="#i-down"/></svg></button>
+      <button id="tglTools" class="tgl" aria-expanded="false" aria-controls="tools">Werkzeuge<svg><use href="#i-down"/></svg></button>
+      <time id="tLeft"></time>
+    </div>
+    <div id="frames" hidden>
     <div class="read"><b id="frameNo"></b><span id="frameAll"></span><span id="fps"></span><time id="timeNo"></time></div>
     <div class="wheelBox"><canvas id="wheel" role="img" aria-label="Bildrad: nach links oder rechts ziehen, um einzelne Bilder durchzugehen"></canvas><div class="gate"></div></div>
+    </div>
     <div class="keys">
       <button id="shot" class="round" aria-label="Bild sichern"><svg><use href="#i-cam"/></svg></button>
       <button id="prev" class="round big" aria-label="Ein Bild zurück"><svg><use href="#i-prev"/></svg></button>
       <button id="play" class="round play" aria-label="Abspielen"><svg class="pl"><use href="#i-play"/></svg><svg class="pa"><use href="#i-pause"/></svg></button>
       <button id="next" class="round big" aria-label="Ein Bild vor"><svg><use href="#i-next"/></svg></button>
-      <button id="rate" class="round" aria-label="Geschwindigkeit">1×</button>
+      <button id="rate" class="round" aria-label="Geschwindigkeit, halten zum Einstellen">1×</button>
     </div>
-    <div class="more">
+    <div id="tools" class="more" hidden>
       <button id="ab" class="pill" aria-pressed="false">A–B</button>
       <button id="markPrev" class="pill" aria-label="Vorige Marke">‹</button>
       <button id="mark" class="pill">Marke</button>
@@ -129,6 +137,7 @@
       <button id="cut" class="pill">Ausschneiden</button>
     </div>
   </div>
+  <div id="speed" hidden aria-hidden="true"><div id="speedList"></div></div>
 </div>
 
 <div id="crop" hidden role="dialog" aria-label="Bild ausschneiden">

@@ -51,7 +51,7 @@ async function connect() {
   } catch (e) { conn = { state: 'off', auth: e.auth, msg: e.message }; }
   const c = $('#conn');
   c.dataset.state = conn.state;
-  c.lastChild.textContent = conn.state === 'ok' ? conn.name : conn.auth ? 'Code eingeben' : 'Kein Computer';
+  c.lastChild.textContent = conn.state === 'ok' ? conn.name.replace(/-(von|de|of)-.*$/i, '').replace(/-/g, ' ') : conn.auth ? 'Code eingeben' : 'Kein Computer';
   if (conn.state === 'ok') { libFresh = false; poll(true); }
   else if (!conn.auth) retryT = setTimeout(async () => { if (!document.hidden && (await connect())) { pump(); render(); } }, 10000);
   return conn.state === 'ok';

@@ -60,6 +60,7 @@ function step(n) {
   if (!hasFrames()) return seek(video.currentTime + n * 5);
   if (!video.paused) { pause(); }
   goto(idx + n);
+  if ($('#frames').hidden) bubble(`Bild ${num(idx + 1)}`);    // ohne offenes Bildrad trotzdem sehen, wo man ist
 }
 
 /* ---------- Abspielen ---------- */
@@ -126,6 +127,7 @@ function paint() {
     lcd.textContent = `Bild ${num(idx + 1)}`;
     $('#frameAll').textContent = `von ${num(count())}`;
   } else { lcd.textContent = clock(t); $('#frameAll').textContent = ''; }
+  $('#tNow').textContent = clock(t); $('#tLeft').textContent = '−' + clock(d - t);
   lcdT.textContent = `${clock(t)}${hasFrames() ? ',' + pad((t % 1) * 1000, 3) : ''} / ${clock(d)}`;
   line.style.setProperty('--p', d ? t / d : 0);
   line.setAttribute('aria-valuenow', Math.round(t));
@@ -479,9 +481,59 @@ $('#ab').onclick = () => {
   } else { loop = { a: null, b: null }; bubble('Schleife aus'); }
   paintMarks();
 };
-const RATES = [0.1, 0.25, 0.5, 1, 1.5, 2];
-$('#rate').onclick = () => { rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(); bubble($('#rate').textContent); };
-function setRate() { video.defaultPlaybackRate = video.playbackRate = rate; $('#rate').textContent = String(rate).replace('.', ',') + '×'; }
+/* Aufklapper: beim Öffnen eines Videos sind beide zu */
+function fold(btn, box, open) { btn.setAttribute('aria-expanded', String(open)); box.hidden = !open; if (open && box.id === 'frames') sizeWheel(); }
+const folds = [[$('#tglFrames'), $('#frames')], [$('#tglTools'), $('#tools')]];
+for (const [b, box] of folds) b.onclick = () => { fold(b, box, box.hidden); if (box.id === 'frames' && !box.hidden && playing()) pause(); };
+
+/* ---------- Tempo: tippen = nächste Stufe, halten und wischen = frei wählen ---------- */
+const RATES = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3], TAPS = [1, 1.5, 2, 0.5, 0.25, 0.1];
+const rateText = (v) => String(v).replace('.', ',') + '×';
+{
+  const b = $('#rate'), pop = $('#speed'), list = $('#speedList');
+  let id = null, t, y0 = 0, open = false, before = 1;
+  list.append(...RATES.toReversed().map((v) => { const s = document.createElement('span'); s.textContent = rateText(v); return s; }));
+  const mark = () => [...list.children].forEach((s, i) => s.classList.toggle('on', RATES[RATES.length - 1 - i] === rate));
+  const show = () => {
+    if (open || !cur) return;
+    open = true; before = rate; bubble();
+    const r = b.getBoundingClientRect(), p = root.getBoundingClientRect(), n = RATES.length;
+    const h = Math.min(38, (r.top - p.top - 34) / n);          // passt auch im Querformat über die Taste
+    for (const s of list.children) s.style.height = h + 'px';
+    pop.hidden = false;
+    pop.style.top = r.top - p.top - 12 - h * n - 12 + 'px';
+    pop.style.left = Math.max(8, Math.min(p.width - 86, r.left - p.left + r.width / 2 - 39)) + 'px';
+    b.classList.add('held'); mark();
+  };
+  const pick = (y) => {
+    const r = list.getBoundingClientRect();
+    if (y > r.bottom + 6) { if (rate !== before) { rate = before; setRate(); mark(); } return; } // zurück auf der Taste: alles bleibt, wie es war
+    const i = clamp(Math.floor((y - r.top) / (r.height / RATES.length)), 0, RATES.length - 1), v = RATES[RATES.length - 1 - i];
+    if (v !== rate) { rate = v; setRate(); mark(); }
+  };
+  b.addEventListener('pointerdown', (e) => {
+    if (id != null || (e.pointerType === 'mouse' && e.button)) return;
+    id = e.pointerId; b.setPointerCapture(id); y0 = e.clientY;
+    t = setTimeout(show, 260);
+  });
+  b.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    if (!open && y0 - e.clientY > 14) { clearTimeout(t); show(); }
+    if (open) pick(e.clientY);
+  });
+  const end = (e) => {
+    if (e.pointerId !== id) return;
+    clearTimeout(t); id = null;
+    if (open) {
+      if (e.type === 'pointercancel') { rate = before; setRate(); }
+      open = false; pop.hidden = true; b.classList.remove('held');
+    } else if (e.type === 'pointerup') { rate = TAPS[(TAPS.indexOf(rate) + 1) % TAPS.length]; setRate(); bubble(rateText(rate)); }
+  };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => { if (e.detail === 0) { rate = TAPS[(TAPS.indexOf(rate) + 1) % TAPS.length]; setRate(); } }); // Tastatur / VoiceOver
+}
+function setRate() { video.defaultPlaybackRate = video.playbackRate = rate; const b = $('#rate'); b.textContent = rateText(rate); b.style.fontSize = b.textContent.length > 4 ? '14px' : ''; }
 $('#mark').onclick = () => {
   const t = hasFrames() ? start(idx) : video.currentTime, m = cur.item.marks || [];
   const near = m.find((x) => (hasFrames() ? frameAt(x) === idx : Math.abs(x - t) < 0.5));
@@ -541,6 +593,7 @@ export async function openPlayer({ item, blob, url, subs, save, share, onClose, 
   loop = { a: null, b: null }; rate = 1; idx = 0; pos = 0; spin = 0; want = null; shown = painted = null;
   setRate(); resetZoom();
   root.hidden = false; root.classList.remove('bare');
+  for (const [b, box] of folds) fold(b, box, false);
   root.classList.toggle('audio', item.kind === 'audio');
   document.body.classList.add('locked');
   $('#playerTitle').textContent = item.title;

@@ -1,5 +1,5 @@
 // Hält die App-Dateien offline bereit. Bei jeder neuen Version die Nummer erhöhen.
-const NAME = 'ladestation-1.6.0';
+const NAME = 'ladestation-1.6.1';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/player.js', 'js/mp4.js', 'js/crop.js', 'js/zip.js', 'js/store.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => /^(bildfang|ladestation)-/.test(n) && n !== NAME).map((n) => caches.delete(n)))).then(() => self.clients.claim())));

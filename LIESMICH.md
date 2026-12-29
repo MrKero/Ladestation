@@ -49,6 +49,8 @@ Läuft das Video, steuern Gesten die Zeit. Steht es, steuern sie einzelne Bilder
 | Zwei Finger | Zoom bis 12× | Zoom bis 12× |
 | Nach unten wischen | schließen | schließen |
 
+- **Aufklappen:** „Einzelbilder“ blendet Bildnummer und Bildrad ein, „Werkzeuge“ die Knöpfe für A–B, Marken und Ausschneiden. Beim Öffnen eines Videos sind beide zu.
+- **Tempo:** Die Taste „1×“ gedrückt halten, nach oben wischen und loslassen. Zurück auf die Taste gewischt, bleibt das alte Tempo. Kurz tippen schaltet weiter.
 - **Bildrad:** Ein Strich ist ein Bild. Ziehen, mit Schwung drehen oder einen Strich antippen.
 - **Zeitleiste:** Beim Ziehen den Finger nach oben bewegen, dann sucht sie feiner.
 - **Kamera:** sichert das aktuelle Bild in voller Auflösung.

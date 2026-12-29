@@ -19,7 +19,7 @@ Videos per Link laden, auf dem iPhone sammeln und Bild für Bild ansehen. Eine W
 **Ansehen**
 
 - exakt Bild für Bild, auch bei schwankender Bildrate
-- Bildrad, Wischgesten, Zoom bis 12×, Tempo von 0,1× bis 2×
+- Bildrad, Wischgesten, Zoom bis 12×, Tempo von 0,1× bis 3× per Halten und Wischen
 - Doppeltippen springt 10 Sekunden vor oder zurück
 - Marken, A–B-Schleife, Untertitel und Bild-in-Bild
 - Bilder sichern oder einen Ausschnitt herausschneiden, in Originalauflösung
